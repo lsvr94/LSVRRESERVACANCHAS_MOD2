@@ -57,6 +57,16 @@ async function escribirJson(ruta: string, servidores: ServidorMcp[]) {
   await escribir(ruta, `${JSON.stringify(fusionarJson(existente, configJson(servidores)), null, 2)}\n`);
 }
 
+/** true si la carpeta es un repositorio git (no lo es, por ejemplo, si se entregó como zip). */
+function hayGit(): boolean {
+  try {
+    execFileSync("git", ["rev-parse", "--is-inside-work-tree"], { cwd: RAIZ, stdio: "ignore" });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** true si git ignora la ruta (git check-ignore sale con 0). */
 function estaIgnorado(ruta: string): boolean {
   try {
@@ -78,6 +88,14 @@ async function main() {
 
   console.log(`Servidores: ${servidores.map((s) => s.nombre).join(", ")}`);
   let todosIgnorados = true;
+  if (!hayGit()) {
+    for (const [agente, ruta] of Object.entries(DESTINOS)) {
+      console.log(`  ${agente.padEnd(12)} ${path.relative(RAIZ, ruta).padEnd(26)} escrito ✔`);
+    }
+    console.log("(Sin git no se puede comprobar .gitignore; estos archivos ya están listados ahí.)");
+    console.log("Codex solo usa .codex/config.toml si el proyecto está marcado como de confianza.");
+    return;
+  }
   for (const [agente, ruta] of Object.entries(DESTINOS)) {
     const ignorado = estaIgnorado(ruta);
     todosIgnorados &&= ignorado;
