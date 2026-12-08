@@ -32,3 +32,8 @@ join public.tarifas t
  and r.hora_inicio >= t.hora_desde
  and r.hora_inicio <  t.hora_hasta;
 -- Recaudado de mañana = 80 + 120 = S/ 200 (solo confirmadas).
+
+-- SOLO LOCAL: activa el login del rol de solo lectura del servidor MCP de base de datos
+-- (lo crea la migración rol_agente_lectura). Contraseña de desarrollo, no es un secreto:
+-- esta base solo existe en tu máquina. En producción el rol sigue sin login.
+alter role agente_lectura with login password 'agente_lectura_local';

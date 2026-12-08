@@ -46,3 +46,6 @@ next-env.d.ts
 
 # configuración MCP de Antigravity (rutas de esta máquina; la genera npm run mcp:configurar)
 .agents/mcp_config.json
+
+# auditoría de los servidores MCP (local; copia extractos a docs/bitacora.md)
+/logs/

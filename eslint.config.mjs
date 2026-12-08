@@ -24,7 +24,7 @@ function escrituraFs(permitidas = []) {
   const prohibidas = ESCRITURA_FS.filter((f) => !permitidas.includes(f));
   const nombres = ["default", ...prohibidas, ...prohibidas.map((f) => `${f}Sync`)];
   const message =
-    "mcp_servers/ es de solo lectura; la única escritura es guardar_nota en mcp_servers/notas.ts (AGENTS.md).";
+    "mcp_servers/ es de solo lectura; solo escriben guardar_nota (notas.ts) y la auditoría (auditoria.ts) (AGENTS.md).";
   return ["fs", "node:fs", "fs/promises", "node:fs/promises"].map((name) => ({ name, importNames: nombres, message }));
 }
 
@@ -84,6 +84,13 @@ const eslintConfig = defineConfig([
     files: ["mcp_servers/notas.ts"],
     rules: {
       "no-restricted-imports": ["error", { paths: escrituraFs(["writeFile", "mkdir"]), patterns: PATRONES_MCP }],
+    },
+  },
+  // Auditoría de reservas-db (ADR-0004): solo agrega líneas al final de logs/auditoria.jsonl.
+  {
+    files: ["mcp_servers/auditoria.ts"],
+    rules: {
+      "no-restricted-imports": ["error", { paths: escrituraFs(["appendFile", "mkdir"]), patterns: PATRONES_MCP }],
     },
   },
   // Override default ignores of eslint-config-next.
