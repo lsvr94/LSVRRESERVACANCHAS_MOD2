@@ -29,7 +29,7 @@ flowchart LR
     app["App Next.js"]
     db[("Supabase Postgres")]
     agente["Agente IA"]
-    mcp["Servidores MCP"]
+    mcp["Servidores MCP<br/>(reservas-archivos, reservas-db,<br/>reservas-contexto)"]
 
     navegador -->|"HTTP"| app
     app -->|"Lee y escribe"| db
@@ -46,7 +46,7 @@ Monolito modular con dos contextos: `canchas` (canchas y tarifas) y `reservas` (
 flowchart TB
     subgraph app["App Next.js"]
         subgraph ctx_reservas["Contexto reservas"]
-            rutas_reservas["app/api/(reservas)/<br/>(disponibilidad, reservas, clientes)"]
+            rutas_reservas["app/api/(reservas)/<br/>(disponibilidad, reservas, clientes, recaudado)"]
             esquemas["lib/reservas/<br/>(esquemas Zod y reglas puras)"]
             datos_reservas["servidor/reservas/consultas.ts"]
         end

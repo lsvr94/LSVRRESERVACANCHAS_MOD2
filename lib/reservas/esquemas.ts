@@ -54,6 +54,9 @@ export function esquemaCrearReserva(ahora: AhoraLocal) {
 
 export type CrearReserva = z.infer<ReturnType<typeof esquemaCrearReserva>>;
 
+/** Query de GET /api/recaudado. La fecha puede ser pasada: se consulta lo que ya se cobró. */
+export const esquemaRecaudado = z.object({ fecha: fechaIso });
+
 /** Parámetro [id] de una URL (/api/reservas/[id], /api/clientes/[id], ...). */
 export const esquemaIdEnUrl = z.object({ id: idDesdeTexto });
 export const esquemaIdReserva = esquemaIdEnUrl;

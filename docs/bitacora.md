@@ -232,6 +232,24 @@ ahí gana grep. Medir antes de afirmar que funciona.
 ![buscar_codigo por MCP](capturas/s5-04-buscar-codigo-mcp.png)
 ![Pruebas, lint y configuración](capturas/s5-05-calidad.png)
 ![Agente con 3 servidores MCP](capturas/s5-06-mcp-3-servidores.png)
-![Demo de punta a punta](capturas/s5-07-demo.png)
+![El agente combina buscar_codigo y grep](capturas/s5-07-demo.png)
 
-Pruebas: 204 en verde; lint y tsc sin errores.
+### Demo de punta a punta: un cambio hecho con MCP + RAG
+Tarea: `GET /api/recaudado?fecha=AAAA-MM-DD`, lo cobrado en el día (solo reservas
+confirmadas), total y por cancha.
+1. `buscar_codigo` ubicó el patrón a imitar (`disponibilidad/route.ts` y `esquemaDisponibilidad`).
+2. `reservas-db` dio el dato para probar: el 27/11 la Cancha 1 tiene 2 confirmadas por S/ 200.
+3. Implementación según AGENTS.md: regla pura en `lib/reservas/recaudado.ts` (suma en
+   céntimos para evitar errores de decimales), con prueba unitaria y de integración.
+4. Verificación: el endpoint responde S/ 200 para el 27/11, lo mismo que dijo
+   `reservas-db`, y 422 con una fecha mal escrita.
+
+Hallazgo durante la demo: `reservas-db` mostraba las fechas como
+`2026-11-27T05:00:00.000Z` (pg convierte `date` a un Date de JavaScript con la zona de la
+máquina). Lo corregí para que devuelva `2026-11-27` tal cual, porque el agente podía
+confundir el día.
+
+![Demo 1: buscar_codigo y reservas-db](capturas/s5-08-demo-1-buscar-y-datos.png)
+![Demo 2: cambio, pruebas y endpoint](capturas/s5-09-demo-2-cambio-y-pruebas.png)
+
+Pruebas: 207 unitarias y 30 de integración en verde; lint y tsc sin errores.

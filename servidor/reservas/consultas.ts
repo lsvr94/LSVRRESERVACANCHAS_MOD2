@@ -4,6 +4,7 @@ import { enmascararTelefono } from "@/lib/reservas/clientes";
 import type { EstadoReserva } from "@/lib/reservas/estados";
 import type { ErrorDeBase } from "@/lib/reservas/errores-db";
 import type { CrearReserva } from "@/lib/reservas/esquemas";
+import type { ReservaParaRecaudar } from "@/lib/reservas/recaudado";
 import { obtenerSupabase } from "@/servidor/supabase";
 
 type FilaReserva = {
@@ -48,6 +49,16 @@ export async function horasOcupadas(canchaId: number, fecha: string): Promise<nu
     .neq("estado", "cancelada");
   if (error) throw error;
   return (data as { hora_inicio: number }[]).map((r) => r.hora_inicio);
+}
+
+/** Reservas de un día (todas las canchas y estados) con lo necesario para calcular lo recaudado. */
+export async function reservasDelDia(fecha: string): Promise<ReservaParaRecaudar[]> {
+  const { data, error } = await obtenerSupabase()
+    .from("reservas")
+    .select("cancha_id, estado, precio")
+    .eq("fecha", fecha);
+  if (error) throw error;
+  return data as ReservaParaRecaudar[];
 }
 
 /**

@@ -20,6 +20,8 @@ Se reserva por bloques de 1 hora, de 10:00 a 23:00 (la última reserva empieza a
 4. `npx supabase db reset`: aplica migraciones y seed. **Borra los datos locales.**
 5. Crea `.env.local` con `SUPABASE_URL=` y `SUPABASE_SECRET_KEY=` (valores de `npx supabase status`; nunca los subas al repo).
 6. `npm run dev` y abre `http://localhost:3000/reservas`.
+7. Índice RAG: `npm run rag:indexar` (la primera vez descarga el modelo, ~120 MB; lo necesita `reservas-contexto`).
+8. Servidores MCP: `npm run mcp:configurar`, luego abre el agente en esta carpeta y aprueba `reservas-archivos`, `reservas-db` y `reservas-contexto` (en Claude Code, `/mcp` debe mostrar los 3 conectados).
 
 ## Comandos
 - Instalar: `npm ci`

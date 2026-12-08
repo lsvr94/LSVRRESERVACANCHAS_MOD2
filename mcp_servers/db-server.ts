@@ -24,6 +24,10 @@ const URL_BASE =
   process.env.MCP_DB_URL ?? "postgresql://agente_lectura:agente_lectura_local@127.0.0.1:54322/postgres";
 const URL_API = process.env.RESERVAS_API ?? "http://localhost:3000";
 
+// Las columnas date (OID 1082) llegan como texto "AAAA-MM-DD". Sin esto, pg las convierte en Date
+// con la zona de la máquina y el agente ve "2026-11-27T05:00:00.000Z" (o hasta el día anterior).
+pg.types.setTypeParser(pg.types.builtins.DATE, (valor) => valor);
+
 const pool = new pg.Pool({ connectionString: URL_BASE, max: 2 });
 
 const SOLO_LECTURA = { readOnlyHint: true, openWorldHint: false } as const;
