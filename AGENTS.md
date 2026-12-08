@@ -30,11 +30,14 @@ Se reserva por bloques de 1 hora, de 10:00 a 23:00 (la última reserva empieza a
 - Probar un servidor MCP sin agente: `npm run mcp:probar -- <servidor.ts|URL http> [herramienta [clave=valor ...] | uri://resource]` (ej.: `npm run mcp:probar -- mcp_servers/fs-server.ts leer_archivo ruta=AGENTS.md` o `npm run mcp:probar -- mcp_servers/fs-server.ts adr://lista`)
 - Configurar MCP en los agentes: `npm run mcp:configurar` (genera `.mcp.json`, `.codex/config.toml` y `.agents/mcp_config.json` con rutas absolutas de esta máquina; están en `.gitignore`, no se suben)
 - Servidor MCP de base de datos: `npm run mcp:db` (stdio; necesita `npx supabase start`; `crear_reserva` además necesita `npm run dev`)
+- Servidor MCP de contexto: `npm run mcp:contexto` (stdio; necesita el índice)
+- Índice RAG del código: `npm run rag:indexar` (reindexa tras cambios importantes; la primera vez descarga el modelo, ~120 MB), `npm run rag:buscar -- "pregunta"` y `npm run rag:evaluar` (acierto@1 y acierto@3)
 - Desarrollo: `npm run dev`
 
 ## Herramientas MCP
 - `reservas-archivos`: listar, leer, contar líneas y buscar texto en el proyecto; resource `adr://lista`; `guardar_nota` (solo crea en `docs/notas/`).
 - `reservas-db`: `listar_tablas`, `describir_tabla`, `consulta_sql` (un solo SELECT, máx. 50 filas, 3 s), esquema en el resource `esquema://reservas`, prompt `analizar_reservas`, y `crear_reserva` vía `POST /api/reservas` (requiere `npm run dev`). Todo queda en `logs/auditoria.jsonl` (fuera de git).
+- `reservas-contexto`: `buscar_codigo(consulta)` busca por significado en el código y la documentación. Úsalo ANTES de modificar algo que no sabes dónde está; si conoces el nombre exacto, la búsqueda de texto es mejor.
 
 ## Arquitectura
 - `app/`: páginas de Next.js (App Router)
@@ -47,6 +50,7 @@ Se reserva por bloques de 1 hora, de 10:00 a 23:00 (la última reserva empieza a
 - `app/api/(canchas)/` y `app/api/(reservas)/`: rutas de la API agrupadas por contexto.
 - `mcp_servers/`: servidores MCP (SDK v2), de solo lectura, con dos excepciones de escritura: `guardar_nota` (`mcp_servers/notas.ts`), que solo crea archivos nuevos en `docs/notas/` (nunca sobrescribe, modifica ni borra), y la auditoría de `reservas-db` (`mcp_servers/auditoria.ts`), que solo agrega líneas a `logs/auditoria.jsonl`. Nunca importan de `servidor/` ni de `@supabase/`, nunca usan `console.log` (en stdio, stdout es el protocolo) y no importan funciones de escritura de `node:fs` (salvo `writeFile`/`mkdir` en `notas.ts` y `appendFile`/`mkdir` en `auditoria.ts`); lo hace cumplir ESLint.
 - `mcp_servers/db-server.ts` (`reservas-db`) es la única excepción a "no hablar con la base" (ADR-0004): se conecta con `pg` como el rol `agente_lectura` (solo SELECT, sin teléfonos), nunca con la clave secreta. Las escrituras van por la API, nunca por SQL.
+- `rag/`: índice RAG del código (ADR-0005): fragmenta `.ts`/`.md`, los convierte en vectores con un modelo local multilingüe y los guarda en `.indice/` (fuera de git, regenerable). Solo indexa archivos que git conoce.
 - `app/reservas/` (pantallas): usa solo la API con `fetch`; nunca importa de `servidor/` ni de `@supabase/` (lo hace cumplir ESLint).
 - Errores de la API, formato único: `{ "error": { "codigo", "mensaje", "campos"? } }` (`campos` solo en errores de validación).
 - 404 solo si no existe el recurso de la URL; 422 para datos inválidos o datos del cuerpo que no existen; 409 para choque de reservas.

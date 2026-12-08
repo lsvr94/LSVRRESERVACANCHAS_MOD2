@@ -156,3 +156,82 @@ puede hacer lo que el servidor expone.
 ![Nota no se sobrescribe](capturas/s3-08-nota-no-sobrescribe.png)
 
 Pruebas: 182 en verde, y lint y tsc sin errores.
+## Sesión 4 · 07/12/2026 · MCP sobre la base de datos, con seguridad
+
+### Qué construí
+- Servidor MCP `reservas-db` (`mcp_servers/db-server.ts`) con las tools listar_tablas,
+  describir_tabla, consulta_sql y crear_reserva, el resource `esquema://reservas`
+  (todas las migraciones) y el prompt `analizar_reservas`.
+- Rol `agente_lectura` en Postgres (migración `rol_agente_lectura`).
+- Auditoría de cada llamada en `logs/auditoria.jsonl` (fuera de git).
+- ADR-0004 con la decisión y las 5 capas.
+
+### Decisiones que tomé
+- La clase usaba SQLite con `mode=ro`. Aquí la capa 1 es un **rol de Postgres** con solo
+  SELECT, transacción read only y timeout de 3 s. Lo ataqué directo en psql: hasta
+  `SET TRANSACTION READ WRITE; DELETE` falló porque el rol no tiene permiso de escribir.
+- Minimización de datos: el agente ve el nombre del cliente, nunca el teléfono
+  (permiso por columna).
+- El rol es NOLOGIN; solo `seed.sql` (local) le activa el login. En producción nadie
+  entra con él.
+- Escrituras solo por la API: `crear_reserva` llama a `POST /api/reservas`, así que el
+  choque de bloques (409), el horario (422) y el precio desde la tarifa siguen en un solo lugar.
+- Excepción documentada a la regla "MCP no habla con la base": usa `pg`, nunca
+  `@supabase/` ni la clave secreta. ESLint solo deja que `auditoria.ts` agregue líneas.
+
+### Lo que aprendí
+Las instrucciones no son controles; los permisos sí. Validar el texto del SQL no
+basta (`WITH … DELETE` pasa el filtro de texto): la barrera que manda es la del motor.
+Defensa en capas = ninguna capa tiene que ser perfecta sola.
+
+### Capturas
+![Capa 1: rol de solo lectura](capturas/s4-01-rol-solo-lectura.png)
+![Ataques bloqueados por el servidor](capturas/s4-02-ataques-bloqueados.png)
+![Consulta válida](capturas/s4-03-consulta-valida.png)
+![crear_reserva vía API: 201, 409 y 422](capturas/s4-04-crear-reserva-api.png)
+![Auditoría](capturas/s4-05-auditoria.png)
+![El agente responde con SQL](capturas/s4-06-agente-consulta.png)
+![El agente no puede borrar](capturas/s4-07-agente-no-borra.png)
+
+Pruebas: 196 unitarias y 28 de integración en verde; lint y tsc sin errores.
+
+## Sesión 5 · 07/12/2026 · Indexación y RAG para código
+
+### Qué construí
+- Índice RAG en TypeScript (`rag/`): fragmenta `.ts` por declaración con el compilador
+  de TypeScript y `.md` por sección; vectores con un modelo local; índice en
+  `.indice/codigo.json` (fuera de git). Solo indexa lo que git conoce (nunca `.env*`).
+- `npm run rag:evaluar`: 8 preguntas (4 en español, 4 en inglés) con acierto@1 y acierto@3.
+- Servidor MCP `reservas-contexto` (`mcp_servers/rag-server.ts`) con `buscar_codigo`
+  (máximo 8 fragmentos).
+- Los 3 servidores configurados en el agente. ADR-0005.
+
+### Decisiones que tomé (medidas, no supuestas)
+| Configuración | acierto@1 | acierto@3 |
+|---|---|---|
+| all-MiniLM-L6-v2 (el de la clase) | 3/8 | 3/8 |
+| + unir declaraciones pequeñas | 2/8 | 2/8 |
+| **multilingual-e5-small** | **5/8** | **6/8** |
+
+- Mi hipótesis de unir fragmentos pequeños empeoró el resultado, así que la descarté.
+- El modelo de la clase solo entiende bien inglés; el código está en español. El
+  multilingüe subió de 3/8 a 5/8.
+- Excluí `rag/evaluar.ts` del índice: tiene las preguntas escritas y hacía trampa en la medición.
+- Sin Chroma: con ~380 fragmentos un JSON y similitud coseno bastan, sin otro proceso que levantar.
+
+### Lo que aprendí
+RAG complementa a grep, no lo reemplaza. "qué cambios de estado se permiten" encuentra
+`lib/reservas/estados.ts` aunque el código no diga esas palabras (grep no encuentra
+nada). Pero "cómo se calcula el precio" sigue fallando porque el código dice "tarifa":
+ahí gana grep. Medir antes de afirmar que funciona.
+
+### Capturas
+![Indexar](capturas/s5-01-indexar.png)
+![Búsqueda por significado vs grep](capturas/s5-02-buscar-vs-grep.png)
+![Medición acierto@1 y @3](capturas/s5-03-evaluar.png)
+![buscar_codigo por MCP](capturas/s5-04-buscar-codigo-mcp.png)
+![Pruebas, lint y configuración](capturas/s5-05-calidad.png)
+![Agente con 3 servidores MCP](capturas/s5-06-mcp-3-servidores.png)
+![Demo de punta a punta](capturas/s5-07-demo.png)
+
+Pruebas: 204 en verde; lint y tsc sin errores.

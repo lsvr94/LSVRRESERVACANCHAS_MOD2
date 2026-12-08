@@ -13,7 +13,11 @@
     "mcp:probar": "tsx scripts/probar-mcp.ts",
     "mcp:configurar": "tsx scripts/configurar-mcp.ts",
     "prepare": "husky",
-    "mcp:db": "tsx mcp_servers/db-server.ts"
+    "mcp:db": "tsx mcp_servers/db-server.ts",
+    "rag:indexar": "tsx rag/indexar.ts",
+    "rag:buscar": "tsx rag/buscar.ts",
+    "rag:evaluar": "tsx rag/evaluar.ts",
+    "mcp:contexto": "tsx mcp_servers/rag-server.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/client": "2.4.0",
@@ -28,6 +32,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@huggingface/transformers": "^4.3.2",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^22.20.5",
     "@types/pg": "^8.23.1",

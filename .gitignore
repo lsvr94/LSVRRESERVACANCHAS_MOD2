@@ -49,3 +49,6 @@ next-env.d.ts
 
 # auditoría de los servidores MCP (local; copia extractos a docs/bitacora.md)
 /logs/
+
+# índice RAG (derivado; se regenera con npm run rag:indexar)
+/.indice/
